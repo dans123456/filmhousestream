@@ -96,16 +96,16 @@ CLEANUP_TAGS = [
     r"\b(x264|x265|h264|h265|264|265|hevc|avc|10bit|8bit|hdr|hdr10|hdr10\+|dovi|dv)\b",
     r"\b(aac|ac3|dts|dtshd|eac3|mp3|flac|ddp5\.1|dd5\.1|ddp|dd|truehd|atmos)\b",
     r"\b(2ch|2\.0ch|2\.1ch|5\.1ch|6ch|8ch|stereo|mono|ch)\b",
-    r"\b(dd5[\.\s]?1|ddp5[\.\s]?1|dd\+?5[\.\s]?1|dts[\.\s]?hd)\b",
+    r"\b(dd5[\.\s]?1|ddp5[\.\s]?1|dd\+?5[\.\s]?1|dts[\.\s]?hd|true[\.\s]?5[\.\s]?1|5[\.\s]?1|7[\.\s]?1)\b",
     r"\b(nf|amzn|dsnp|dplus|hulu|atvp|max|stan|zee5|hotstar)\b",  # Streamer tags
-    r"\b(yts|rarbg|psa|pahe|galaxytv|galaxyrg|tgx|cinevood|katmoviehd|mkvcinemas|nk)\b",
+    r"\b(yts|rarbg|psa|pahe|galaxytv|galaxyrg|tgx|cinevood|katmoviehd|mkvcinemas|nk|yomoviecenter|nextgentv|legnafiles)\b",
     r"\b(esub|esubs|multisubs|multi-sub|multi audio|dual audio|dual|dubbed|subbed|eng[\s\-_]*dub|eng[\s\-_]*sub|msub|msubs)\b",
     r"(?:2160p|1440p|1080p|720p|576p|540p|480p)[\s\._\-]+(?:sub|dub)\b",
-    r"\b(hindi|hin|kor|jap|japanese|korean|mandarin|org)\b",
+    r"\b(hindi|hin|telugu|tamil|malayalam|kannada|kor|jap|japanese|korean|mandarin|org)\b",
     r"\b(repack|proper|remastered|unrated|imax|complete)\b",
     r"\b\d+(\.\d+)?\s*(mb|gb)\b",  # File sizes like 800mb, 1.4gb
     r"\b(iq|iqiyi)\b",  # iQIYI streaming platform tag
-    r"\b(fi|fil|filmh|filmho|filmhou|filmhous|filmhouse|filmhousemain|telefilm|telegram|stream|mkv_source|source)\b",
+    r"\b(fi|fil|filmh|filmho|filmhou|filmhous|filmhouse|filmhousemain|telefilm|telegram|stream|mkv_source|source|mp4|mkv|avi|webm)\b",
     r"\b(full movie)\b",  # Trailing descriptor words
     r"\[.*?\]",  # Bracketed group names like [TGx]
     r"\{.*?\}",  # Curly-braced rip editions like {EDITION UNCUT}
@@ -251,8 +251,13 @@ def parse_filename(raw_filename: str) -> Dict[str, Any]:
     # Captain Underpants Tfem
     name = re.sub(r"\bcaptain[\s\._-]*underpants[\s\._-]*tfem\b", "Captain.Underpants.The.First.Epic.Movie", name, flags=re.IGNORECASE)
 
-    # Typo: Coiony -> Colony
+    # Typo: Coiony -> Colony, Constatine -> Constantine, 202o -> 2020
     name = re.sub(r"\bcoiony\b", "Colony", name, flags=re.IGNORECASE)
+    name = re.sub(r"\bconstatine\b", "Constantine", name, flags=re.IGNORECASE)
+    name = re.sub(r"\b(19|20)(\d)[oO]\b", r"\g<1>\g<2>0", name)
+    name = re.sub(r"\b2[oO](\d{2})\b", r"20\1", name)
+    name = re.sub(r"\bvoltron[\s\._\-\(]+ld\)?", "Voltron.Legendary.Defender", name, flags=re.IGNORECASE)
+    name = re.sub(r"\bmarvel[\s\._-]+anime[\s\._-]+iron[\s\._-]*man\b", "Iron.Man", name, flags=re.IGNORECASE)
 
     # Nightborn A.K.A. Yon Lapsi -> Nightborn
     name = re.sub(r"\bnightborn[\s\._-]+a[\s\._]*k[\s\._]*a[\s\._-]+(?:yon[\s\._-]+lapsi|yön[\s\._-]+lapsi)?\b", "Nightborn", name, flags=re.IGNORECASE)
@@ -852,6 +857,16 @@ def parse_filename(raw_filename: str) -> Dict[str, Any]:
         elif "silver surfer" in norm_t and "animated" in norm_t:
             clean_title = "Silver Surfer: The Animated Series"
             is_series = True
+        elif norm_t in ("voltron ld", "voltron legendary defender"):
+            clean_title = "Voltron: Legendary Defender"
+            is_series = True
+        elif norm_t.startswith("team thor"):
+            clean_title = "Team Thor"
+            is_series = False
+            season = None
+            episode = None
+            if not year:
+                year = 2016
         elif "x men 97" in norm_t:
             clean_title = "X-Men '97"
             is_series = True

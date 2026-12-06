@@ -89,6 +89,22 @@ def test_parser():
     m2 = parse_filename("365.Days.2020.1080p.WEBRip.mp4")
     assert m2["is_series"] == False and m2["year"] == 2020 and m2["title"] == "365 Days", f"Got {m2}"
 
+    # Channel watermarks, duplicate extensions, typos, and abbreviations
+    c1 = parse_filename("Aloe.Vera.202o.Legnafiles.Mp4.mp4")
+    assert c1["is_series"] == False and c1["year"] == 2020 and c1["title"] == "Aloe Vera", f"Got {c1}"
+    c2 = parse_filename("Morbius.yomoviecenter.2022.mkv")
+    assert c2["is_series"] == False and c2["year"] == 2022 and c2["title"] == "Morbius", f"Got {c2}"
+    c3 = parse_filename("The.Therapist.Nextgentv.mp4")
+    assert c3["is_series"] == False and c3["title"] == "The Therapist", f"Got {c3}"
+    c4 = parse_filename("About.Last.Night.Mkv.720p.mp4")
+    assert c4["is_series"] == False and c4["title"] == "About Last Night", f"Got {c4}"
+    c5 = parse_filename("Constatine.The.House.Of.Mystery.2022.mp4")
+    assert c5["is_series"] == False and c5["year"] == 2022 and c5["title"] == "Constantine The House Of Mystery", f"Got {c5}"
+    c6 = parse_filename("Voltron.ld.S07E01.720p.mp4")
+    assert c6["is_series"] == True and c6["season"] == 7 and c6["episode"] == 1 and c6["title"] == "Voltron: Legendary Defender", f"Got {c6}"
+    c7 = parse_filename("Thunderbolts.A.K.A.The.New.Avengers.2025.1080p.mkv")
+    assert c7["is_series"] == False and c7["year"] == 2025 and c7["title"] == "Thunderbolts", f"Got {c7}"
+
     print("  ✅ Parser tests passed!")
 
 def test_security_tokens():
