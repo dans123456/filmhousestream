@@ -19,6 +19,7 @@ from bot.storage import (
     find_library_duplicate,
     replace_tracked_file,
     deduplicate_entire_library,
+    find_existing_series_match,
 )
 import config
 
@@ -321,6 +322,18 @@ async def flush_batch(client: Client, user_id: int):
                 except Exception as tmdb_err:
                     logger.debug(f"TMDB single-file check notice: {tmdb_err}")
 
+            # Snap incoming series episode to existing library folder if one already exists
+            matched_existing_folder = None
+            if parsed.get("is_series"):
+                existing_match = find_existing_series_match(parsed)
+                if existing_match:
+                    parsed["title"] = existing_match["title"]
+                    parsed["category"] = existing_match["category"]
+                    if existing_match.get("tmdb_id") and not parsed.get("tmdb_id"):
+                        parsed["tmdb_id"] = existing_match["tmdb_id"]
+                    parsed["golden_name"] = build_golden_filename(parsed, file_name)
+                    matched_existing_folder = existing_match["title"]
+
             # Proactive Library Deduplication Check
             new_size_bytes = (msg.video.file_size if msg.video else (msg.document.file_size if msg.document else 0))
             dup_info = find_library_duplicate(parsed, file_name, new_size_bytes)
@@ -375,6 +388,15 @@ async def flush_batch(client: Client, user_id: int):
                         f"🔗 **Stream Link (Player):**\n`{stream_url}`\n\n"
                         f"🔑 **Token:**\n`{token}`"
                     )
+                    if matched_existing_folder:
+                        text += f"\n\n📂 **Matched Existing Folder:** `{matched_existing_folder}`"
+                    try:
+                        from server.tmdb_auditor import recheck_single_series_audit
+                        audit_res = recheck_single_series_audit(title)
+                        if audit_res.get("removed"):
+                            text += "\n✅ **All missing episodes filled — removed from Incomplete Series!**"
+                    except Exception:
+                        pass
                 else:
                     title = parsed["title"]
                     year_str = f" ({parsed['year']})" if parsed['year'] else ""
@@ -750,6 +772,18 @@ async def process_series_batch(client: Client, user_id: int, items: list, status
     # Harmonize anomalous part / S0 files into dominant season filling in missing episode slots
     harmonize_batch_missing_episodes(items)
 
+    # Snap incoming series batch to existing library folder if one already exists
+    for item in items:
+        p = item["parsed"]
+        if p.get("is_series"):
+            existing_match = find_existing_series_match(p)
+            if existing_match:
+                p["title"] = existing_match["title"]
+                p["category"] = existing_match["category"]
+                if existing_match.get("tmdb_id") and not p.get("tmdb_id"):
+                    p["tmdb_id"] = existing_match["tmdb_id"]
+                p["golden_name"] = build_golden_filename(p, item.get("file_name") or "")
+
     groups: dict[tuple, list] = {}
     for item in items:
         p = item["parsed"]
@@ -972,6 +1006,12 @@ async def process_series_batch(client: Client, user_id: int, items: list, status
             reply_markup = InlineKeyboardMarkup(buttons) if c_idx == 0 else None
             target_msg = group_status_msg if c_idx == 0 else None
             group_status_msg = await safe_update_status(client, user_id, target_msg, body_text, reply_markup=reply_markup)
+
+        try:
+            from server.tmdb_auditor import recheck_single_series_audit
+            recheck_single_series_audit(show_title)
+        except Exception:
+            pass
 
 
 def register_handlers(app: Client):

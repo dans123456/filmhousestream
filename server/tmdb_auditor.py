@@ -1071,3 +1071,102 @@ async def run_series_completeness_audit(force_tmdb: bool = True) -> Dict[str, An
     finally:
         _is_auditing = False
         _audit_status["is_running"] = False
+
+
+def recheck_single_series_audit(series_title: str) -> Dict[str, Any]:
+    """
+    Fast (<10ms) local re-evaluation of a single series against series_audit_cache.json
+    after new episodes are uploaded. Automatically updates missing episode counts or
+    removes the series from incomplete_series once all missing episodes/gaps are filled.
+    """
+    if not series_title:
+        return {"updated": False, "removed": False}
+
+    target_key = get_auditor_canonical_key(series_title)
+    if not target_key:
+        return {"updated": False, "removed": False}
+
+    audit_data = load_cached_audit()
+    inc_list = list(audit_data.get("incomplete_series") or [])
+    match_idx = next((i for i, s in enumerate(inc_list) if s.get("canonical_key") == target_key), None)
+    if match_idx is None:
+        return {"updated": False, "removed": False}
+
+    entry = dict(inc_list[match_idx])
+    seasons_summary = list(entry.get("seasons_summary") or [])
+    if not seasons_summary:
+        return {"updated": False, "removed": False}
+
+    from bot.storage import get_tracked_files
+    records = get_tracked_files()
+
+    # Collect live covered episodes per season for this canonical key
+    live_by_season: Dict[int, set] = {}
+    for r in records:
+        p = r.get("parsed") or {}
+        if not (p.get("is_series") or r.get("is_series")):
+            continue
+        t = p.get("title") or r.get("title") or ""
+        if get_auditor_canonical_key(t) != target_key:
+            continue
+        s_num = int(p.get("season") or 1)
+        ep_s = int(p.get("episode") or 1)
+        ep_e = int(p["end_episode"]) if p.get("end_episode") else None
+        cov = live_by_season.setdefault(s_num, set())
+        if ep_s != 999 and ep_s < 2000:
+            if ep_e and ep_e >= ep_s and ep_e < 2000:
+                cov.update(range(ep_s, ep_e + 1))
+            else:
+                cov.add(ep_s)
+
+    new_summary = []
+    new_reasons = []
+    for s_info in seasons_summary:
+        s_num = int(s_info.get("season") or 1)
+        expected = s_info.get("expected")
+        prev_missing = set(s_info.get("missing_episodes") or [])
+        cov = live_by_season.get(s_num, set())
+
+        if expected and prev_missing:
+            still_missing = sorted(ep for ep in prev_missing if ep not in cov)
+            if not still_missing:
+                continue  # This season is now 100% complete!
+            uploaded_cnt = len(cov)
+            max_cov = max(cov) if cov else 0
+            m_str = format_episode_ranges(still_missing)
+            has_gap = any(m < max_cov for m in still_missing)
+            updated_s = dict(s_info)
+            updated_s["uploaded"] = uploaded_cnt
+            updated_s["missing_episodes"] = still_missing
+            updated_s["missing_episodes_str"] = m_str
+            updated_s["missing_tail"] = [m for m in still_missing if m > max_cov]
+            updated_s["issue_type"] = "missing_season" if uploaded_cnt == 0 else ("gap" if has_gap else "tail")
+            new_summary.append(updated_s)
+            if uploaded_cnt == 0:
+                new_reasons.append(f"Season {s_num}: Entire season missing (0/{expected} episodes uploaded)")
+            else:
+                new_reasons.append(f"Season {s_num}: {uploaded_cnt}/{expected} aired uploaded (Missing: {m_str})")
+        elif s_info.get("issue_type") == "single" and len(cov) > 1:
+            continue  # No longer a single-episode series
+        else:
+            new_summary.append(s_info)
+
+    if not new_summary:
+        # All missing episodes for this series are now uploaded — remove from incomplete_series!
+        inc_list.pop(match_idx)
+        audit_data["incomplete_series"] = inc_list
+        audit_data["incomplete_count"] = len(inc_list)
+        save_cached_audit(audit_data)
+        logger.info(f"[Auto-Audit] '{series_title}' is now COMPLETE and removed from Incomplete Series.")
+        return {"updated": True, "removed": True, "remaining_incomplete": len(inc_list)}
+
+    entry["seasons_summary"] = new_summary
+    if new_reasons:
+        entry["reasons"] = new_reasons
+    entry["issue_types"] = sorted(list({s.get("issue_type", "tail") for s in new_summary}))
+    entry["total_uploaded"] = sum(len(v) for v in live_by_season.values())
+    inc_list[match_idx] = entry
+    audit_data["incomplete_series"] = inc_list
+    audit_data["incomplete_count"] = len(inc_list)
+    save_cached_audit(audit_data)
+    return {"updated": True, "removed": False, "remaining_incomplete": len(inc_list)}

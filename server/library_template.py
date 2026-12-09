@@ -2467,7 +2467,11 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
       if (event) event.stopPropagation();
       const eps = (window.seasonRangeMap && window.seasonRangeMap[seasonKey]) || [];
       if (!eps || eps.length === 0) return;
-      const text = eps.map(e => `• Ep ${e.episode || 1}: ${e.stream_url}`).join('\n');
+      const text = eps.map(e => {
+        const epNum = e.episode || 1;
+        const epLabel = (e.end_episode && e.end_episode > epNum) ? `${epNum}–${e.end_episode}` : `${epNum}`;
+        return `• Ep ${epLabel}: ${e.stream_url}`;
+      }).join('\n');
       copyToClipboard(text);
       showToast(`📋 Copied ${eps.length} links (${label})!`);
     }
@@ -3382,7 +3386,8 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
                               <div class="card-checkbox">
                                 <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="onCardCheck(event, ${ep.message_id})">
                               </div>
-                              <span class="episode-num-badge">Ep ${ep.end_episode && ep.end_episode > ep.episode ? ep.episode + '-' + ep.end_episode : (ep.episode || 1)}</span>
+                              <span class="episode-num-badge">Ep ${ep.end_episode && ep.end_episode > ep.episode ? ep.episode + '–' + ep.end_episode : (ep.episode || 1)}</span>
+                              ${ep.end_episode && ep.end_episode > ep.episode ? `<span class="badge-quality" style="background:rgba(16,185,129,0.18); color:#6ee7b7; border-color:rgba(16,185,129,0.4);">Combined</span>` : ''}
                               <span class="episode-title-text" title="${escapeHtml(ep.file_name)}"><span style="font-weight:600;">${escapeHtml(ep.file_name)}</span>${epSub ? `<span style="color:#94a3b8; font-size:0.75rem; margin-left:6px;">${escapeHtml(epSub)}</span>` : ''}</span>
                             </div>
                             <span style="font-size:0.7rem; color:#94a3b8;">${escapeHtml(ep.file_size_str || '')}</span>

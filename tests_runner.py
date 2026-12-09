@@ -25,7 +25,7 @@ from server.security import (
 from server.cache import get_cached_chunk, store_cached_chunk, get_cache_stats
 from server.stream_server import format_bytes, parse_range_header
 from server.tmdb_auditor import get_auditor_canonical_key, format_episode_ranges, _is_placeholder_title
-from bot.storage import record_indexed_file, get_tracked_files, remove_tracked_files, merge_tracked_items
+from bot.storage import record_indexed_file, get_tracked_files, remove_tracked_files, merge_tracked_items, find_existing_series_match
 
 def test_parser():
     print("[TEST] Running parser tests...")
@@ -313,6 +313,10 @@ def test_auditor_keys_and_rules():
     assert tie["is_series"] is False and tie["year"] == 2013, f"Got {tie}"
     avr = parse_filename("Avengers.Ultron.Revolution.S03E01.720p.mkv")
     assert avr["is_series"] is True and avr["title"] == "Marvel's Avengers Assemble", f"Got {avr}"
+
+    # Combined episode parsing
+    comb = parse_filename("Show.Name.S01E14-E15.1080p.mkv")
+    assert comb["is_series"] is True and comb["episode"] == 14 and comb["end_episode"] == 15, f"Got {comb}"
 
     print("  ✅ TMDB auditor key & strict rules tests passed!")
 

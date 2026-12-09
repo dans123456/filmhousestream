@@ -314,6 +314,36 @@ def deduplicate_entire_library() -> tuple:
         return len(removed_mids), removed_mids
 
 
+def find_existing_series_match(parsed: dict) -> Optional[Dict[str, Any]]:
+    """
+    Checks if a series with the same canonical key already exists in tracked_media.json.
+    Returns {'title': existing_title, 'category': existing_cat, 'tmdb_id': existing_tmdb_id}
+    so new uploads from different sources snap cleanly into the existing folder.
+    """
+    if not parsed or not parsed.get("is_series") or not parsed.get("title"):
+        return None
+    from server.tmdb_auditor import get_auditor_canonical_key
+    target_key = get_auditor_canonical_key(parsed["title"])
+    if not target_key:
+        return None
+
+    with _storage_lock:
+        for r in reversed(_load_records_raw()):
+            rp = r.get("parsed") or {}
+            if not (rp.get("is_series") or r.get("is_series")):
+                continue
+            rt = (rp.get("title") or r.get("title") or "").strip()
+            if not rt:
+                continue
+            if get_auditor_canonical_key(rt) == target_key:
+                return {
+                    "title": rt,
+                    "category": r.get("category") or rp.get("category") or "series",
+                    "tmdb_id": r.get("tmdb_id") or rp.get("tmdb_id"),
+                }
+    return None
+
+
 def record_indexed_file(message_id: int, file_name: str, parsed: dict = None, file_size_str: str = None):
     """Save forwarded message_id, filename, and parsed metadata to the tracking ledger."""
     from server.parser import build_golden_filename
