@@ -8,7 +8,7 @@ from hydrogram import Client, filters
 from hydrogram.errors import FloodWait
 from hydrogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, WebAppInfo
 from server.security import generate_stream_token
-from server.parser import parse_filename
+from server.parser import parse_filename, build_golden_filename
 from server.stream_server import format_bytes
 from bot.storage import (
     record_indexed_file,
