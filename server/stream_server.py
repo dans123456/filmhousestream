@@ -1046,6 +1046,9 @@ def build_api_media_payload() -> dict:
                 elif "avengers assemble" in norm_lower or "avengers ultron revolution" in norm_lower or "avengers secret wars" in norm_lower:
                     title_clean = "Marvel's Avengers Assemble"
                     parsed["title"] = title_clean
+                elif norm_lower in ("lioness", "special ops lioness", "special ops: lioness"):
+                    title_clean = "Special Ops: Lioness"
+                    parsed["title"] = title_clean
                 elif "end of the f" in norm_lower or norm_lower.startswith("of the f"):
                     title_clean = "The End of the F***ing World"
                     parsed["title"] = title_clean

@@ -2314,6 +2314,7 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
       if (norm.includes('avengers_assemble') || norm.includes('avengers_ultron_revolution') || norm.includes('avengers_secret_wars')) return 'marvels_avengers_assemble';
       if (norm.includes('x_men_97')) return 'x_men_97';
       if (norm.includes('silver_surfer') && norm.includes('animated')) return 'silver_surfer_the_animated_series';
+      if (norm === 'lioness' || norm === 'special_ops_lioness') return 'special_ops_lioness';
       if (norm.includes('end_of_the_fucking_world') || norm.includes('end_of_the_f_ing_world') || norm.startsWith('end_of_the_f')) return 'the_end_of_the_f_ing_world';
       if (norm.includes('legend_of_korra')) return 'the_legend_of_korra';
       if (norm.includes('one_of_us_is_lying') || norm.includes('on_of_us_is_lying') || norm === 'of_us_is_lying') return 'one_of_us_is_lying';
@@ -2420,6 +2421,7 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
       if (col.includes('avengersassemble') || col.includes('avengersultronrevolution') || col.includes('avengerssecretwars')) return "Marvel's Avengers Assemble";
       if (col.includes('xmen97')) return "X-Men '97";
       if (col.includes('silversurfer') && col.includes('animated')) return 'Silver Surfer: The Animated Series';
+      if (col === 'lioness' || col === 'specialopslioness') return 'Special Ops: Lioness';
       if (col.includes('endofthefuckingworld') || col.includes('endofthefingworld') || col === 'ofthefkingworld' || col === 'ofthefingworld') return 'The End of the F***ing World';
       if (col.startsWith('maxtonhall')) return 'Maxton Hall';
       if (col === 'motherofthebride' || col === 'motherofthebrides' || col === 'motherofbrides') return 'Mother Of The Brides';

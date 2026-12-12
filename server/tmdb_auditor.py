@@ -508,6 +508,8 @@ def get_auditor_canonical_key(raw_title: str) -> str:
         return "x_men_97"
     if "silver_surfer" in norm and "animated" in norm:
         return "silver_surfer_the_animated_series"
+    if norm in ("lioness", "special_ops_lioness"):
+        return "special_ops_lioness"
     if "end_of_the_fucking_world" in norm or "end_of_the_f_ing_world" in norm or norm.startswith("end_of_the_f"):
         return "the_end_of_the_f_ing_world"
     if "legend_of_korra" in norm:

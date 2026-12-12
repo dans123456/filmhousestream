@@ -857,6 +857,9 @@ def parse_filename(raw_filename: str) -> Dict[str, Any]:
         elif "silver surfer" in norm_t and "animated" in norm_t:
             clean_title = "Silver Surfer: The Animated Series"
             is_series = True
+        elif norm_t in ("lioness", "special ops lioness", "special ops: lioness"):
+            clean_title = "Special Ops: Lioness"
+            is_series = True
         elif norm_t in ("voltron ld", "voltron legendary defender"):
             clean_title = "Voltron: Legendary Defender"
             is_series = True
