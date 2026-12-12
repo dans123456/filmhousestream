@@ -104,6 +104,8 @@ def test_parser():
     assert c6["is_series"] == True and c6["season"] == 7 and c6["episode"] == 1 and c6["title"] == "Voltron: Legendary Defender", f"Got {c6}"
     c7 = parse_filename("Thunderbolts.A.K.A.The.New.Avengers.2025.1080p.mkv")
     assert c7["is_series"] == False and c7["year"] == 2025 and c7["title"] == "Thunderbolts", f"Got {c7}"
+    c8 = parse_filename("Family.Guy.S010e02.Seahorse.Seashell.Party.X264pahe.720p.mkv")
+    assert c8["is_series"] == True and c8["season"] == 10 and c8["episode"] == 2 and c8["title"] == "Family Guy", f"Got {c8}"
 
     print("  ✅ Parser tests passed!")
 

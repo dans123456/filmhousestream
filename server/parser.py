@@ -163,8 +163,8 @@ SERIES_PATTERNS = [
     re.compile(r"(?P<season>\d{1,2})[xX](?P<episode>\d{1,4})[\s\.\-_]*(?:-|to|&|\+)[\s\.\-_]*(?P<end_episode>\d{1,4})"),
     # Multi-episode standalone: Episode 12-13, Ep 12-13, Ep 12 & 13, Ep 12-E13, Episode 12 to 13 (must NOT be preceded by a hyphen like danny-phantom-episode-52-53)
     re.compile(r"(?<![\-_])\b(?:[eE]p(?:isode)?|EP)[\s\.\-_]*(?P<episode>\d{1,4})[\s\.\-_]*(?:-|to|&|\+)[\s\.\-_]*(?:[eE]p(?:isode)?)?[\s\.\-_]*(?P<end_episode>\d{1,4})\b", re.IGNORECASE),
-    # S01E02, S1E2, s01e02, S01.E02, S01 - E02, S01_E02, S01 Episode 02, S1_Ep1, WandaVisionS1Ep5 (glued S1Ep5)
-    re.compile(r"(?:^|(?<=[\s\.\-_\[\]\(\)#])|(?<=[a-zA-Z]))[sS](?P<season>\d{1,2})[\s\.\-_]*(?:[eE]p(?:isode)?|[eE])[\s\.\-_]*(?P<episode>\d{1,4})(?=[\s\.\-_\[\]\(\)]|$|\b)", re.IGNORECASE),
+    # S01E02, S1E2, s01e02, S010e02, S01.E02, S01 - E02, S01_E02, S01 Episode 02, S1_Ep1, WandaVisionS1Ep5 (glued S1Ep5)
+    re.compile(r"(?:^|(?<=[\s\.\-_\[\]\(\)#])|(?<=[a-zA-Z]))[sS](?P<season>\d{1,3})[\s\.\-_]*(?:[eE]p(?:isode)?|[eE])[\s\.\-_]*(?P<episode>\d{1,4})(?=[\s\.\-_\[\]\(\)]|$|\b)", re.IGNORECASE),
     # S1 - 01, S01 - 02, _S01_01_, S01-08, S1 01, S01.01 (never match release years like S01 2024)
     re.compile(r"(?:^|(?<=[\s\.\-_\[\]\(\)#]))[sS](?P<season>\d{1,2})[\s\.\-_]+(?!(?:19\d{2}|20[0-3]\d)\b)(?P<episode>\d{1,4})(?=[\s\.\-_\[\]\(\)]|$)"),
     # 1x02, 01x02
