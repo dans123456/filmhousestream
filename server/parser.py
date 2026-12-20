@@ -197,7 +197,8 @@ SERIES_PATTERNS = [
 ]
 
 # Pattern for bare episode names with no show name (e.g. "01", "02", "Ep 03", "Episode 4", "S01E05")
-BARE_EPISODE_REGEX = re.compile(r"^[\s\.\-_]*(?:[sS]\d{1,2}[\s\.\-_]*)?(?:[eE]p(?:isode)?|EP|\d{1,4})[\s\.\-_0-9]*$", re.IGNORECASE)
+# Must NOT match multi-number series titles like "12 12 12"
+BARE_EPISODE_REGEX = re.compile(r"^[\s\.\-_]*(?:[sS]\d{1,2}[\s\.\-_]*)?(?:[eE]p(?:isode)?|EP|\d{1,4})[\s\.\-_]*$", re.IGNORECASE)
 
 QUALITY_PATTERN = re.compile(r"\b(2160p|4K|1440p|1080p|720p|576p|540p|480p|360p|240p|bd1080p|bd720p|bd480p)\b", re.IGNORECASE)
 YEAR_PATTERN = re.compile(r"(?:^|(?<=[\s\.\-_\(\[]))(19\d{2}|20\d{2})(?=[\s\.\-_\)\]]|$)")
