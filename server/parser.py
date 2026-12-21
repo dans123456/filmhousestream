@@ -91,7 +91,7 @@ CLEANUP_TAGS = [
     r"\b(2160p|4k|1440p|1080p|1080i|720p|576p|540p|480p|360p|240p|bd1080p|bd720p|bd480p)\b",
     r"\b(uhd|fhd|hd|sd|hq)\b",
     r"\b(hd-in|hd_in|hdin|hd-tc|hdtc|hd-cam|hdcam|hd-ts|hdts|hdtv|hdrip)\b",
-    r"\b(blu[\s\-_]?ray|web[\s\-_]?dl|web[\s\-_]?rip|web[\s\-_]?hd|web-d|dvd[\s\-_]?rip|brrip|bdrip|camrip|dvd|dl)\b",
+    r"\b(blu[\s\-_]?ray|web[\s\-_]?dl|web[\s\-_]?rip|web[\s\-_]?hd|web-d|dvd[\s\-_]?rip|brrip|bdrip|camrip|dvd|dl|bd)\b",
     r"\bweb(?=[\s\.\-_]+(?:x264|x265|h264|h265|hevc|avc|10bit|8bit|aac|ac3|ddp|dts|eac3|nf|amzn|dsnp)\b)",
     r"\b(x264|x265|h264|h265|264|265|hevc|avc|10bit|8bit|hdr|hdr10|hdr10\+|dovi|dv)\b",
     r"\b(aac|ac3|dts|dtshd|eac3|mp3|flac|ddp5\.1|dd5\.1|ddp|dd|truehd|atmos)\b",
@@ -163,6 +163,8 @@ SERIES_PATTERNS = [
     re.compile(r"(?P<season>\d{1,2})[xX](?P<episode>\d{1,4})[\s\.\-_]*(?:-|to|&|\+)[\s\.\-_]*(?P<end_episode>\d{1,4})"),
     # Multi-episode standalone: Episode 12-13, Ep 12-13, Ep 12 & 13, Ep 12-E13, Episode 12 to 13 (must NOT be preceded by a hyphen like danny-phantom-episode-52-53)
     re.compile(r"(?<![\-_])\b(?:[eE]p(?:isode)?|EP)[\s\.\-_]*(?P<episode>\d{1,4})[\s\.\-_]*(?:-|to|&|\+)[\s\.\-_]*(?:[eE]p(?:isode)?)?[\s\.\-_]*(?P<end_episode>\d{1,4})\b", re.IGNORECASE),
+    # Anime Blu-ray batch format: e.g. "Hoshizora.E.Kakaru.Hashi.01.bd.12.S80E720.mp4"
+    re.compile(r"[\s\.\-_]+(?P<episode>\d{1,3})[\s\.\-_]+bd[\s\.\-_]+\d{1,3}(?:[\s\.\-_]+[sS]\d{1,3}[eE]\d{1,4})?", re.IGNORECASE),
     # S01E02, S1E2, s01e02, S010e02, S01.E02, S01 - E02, S01_E02, S01 Episode 02, S1_Ep1, WandaVisionS1Ep5 (glued S1Ep5)
     re.compile(r"(?:^|(?<=[\s\.\-_\[\]\(\)#])|(?<=[a-zA-Z]))[sS](?P<season>\d{1,3})[\s\.\-_]*(?:[eE]p(?:isode)?|[eE])[\s\.\-_]*(?P<episode>\d{1,4})(?=[\s\.\-_\[\]\(\)]|$|\b)", re.IGNORECASE),
     # S1 - 01, S01 - 02, _S01_01_, S01-08, S1 01, S01.01 (never match release years like S01 2024)
@@ -197,6 +199,7 @@ SERIES_PATTERNS = [
 ]
 
 # Pattern for bare episode names with no show name (e.g. "01", "02", "Ep 03", "Episode 4", "S01E05")
+BARE_EPISODE_REGEX = re.compile(r"^[\s\.\-_]*(?:[sS]\d{1,2}[\s\.\-_]*)?(?:[eE]p(?:isode)?|EP|\d{1,4})[\s\.\-_0-9]*$", re.IGNORECASE)
 # Must NOT match multi-number series titles like "12 12 12"
 BARE_EPISODE_REGEX = re.compile(r"^[\s\.\-_]*(?:[sS]\d{1,2}[\s\.\-_]*)?(?:[eE]p(?:isode)?|EP|\d{1,4})[\s\.\-_]*$", re.IGNORECASE)
 
@@ -858,6 +861,9 @@ def parse_filename(raw_filename: str) -> Dict[str, Any]:
         elif "silver surfer" in norm_t and "animated" in norm_t:
             clean_title = "Silver Surfer: The Animated Series"
             is_series = True
+        elif "hoshizora e kakaru hashi" in norm_t:
+            clean_title = "A Bridge to the Starry Skies"
+            is_series = True
         elif norm_t in ("lioness", "special ops lioness", "special ops: lioness"):
             clean_title = "Special Ops: Lioness"
             is_series = True
@@ -1230,7 +1236,7 @@ def detect_category(raw_filename: str, clean_title: str, is_series: bool) -> str
         r"\b(fullmetal alchemist|haikyuu|mob psycho|one punch man|hells paradise|jigokuraku)\b",
         r"\b(goblin slayer|god eater|ossan newbie adventurer|undefeated bahamut|sakamoto days|bucchigiri)\b",
         r"\b(let this grieving soul retire|knights of the apocalypse|irregular at magic|classroom for heroes)\b",
-        r"\b(gods' games we play|gods game|fog hill of five|marvel disk wars|future avengers)\b",
+        r"\b(gods' games we play|gods game|fog hill of five|marvel disk wars|future avengers|hoshizora e kakaru hashi|bridge to the starry skies)\b",
     ]
     for pat in anime_patterns:
         if re.search(pat, text):

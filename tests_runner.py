@@ -108,6 +108,8 @@ def test_parser():
     assert c8["is_series"] == True and c8["season"] == 10 and c8["episode"] == 2 and c8["title"] == "Family Guy", f"Got {c8}"
     c9 = parse_filename("12.12.12.S01E01.720p.10bit.WEBRip.2CH.x265.HEVC-PSA.Film.mkv")
     assert c9["is_series"] == True and c9["season"] == 1 and c9["episode"] == 1 and c9["title"] == "12 12 12", f"Got {c9}"
+    c10 = parse_filename("Hoshizora.E.Kakaru.Hashi.01.bd.12.S80E720.mp4")
+    assert c10["is_series"] == True and c10["season"] == 1 and c10["episode"] == 1 and c10["title"] == "A Bridge to the Starry Skies" and c10["category"] == "anime", f"Got {c10}"
 
     print("  ✅ Parser tests passed!")
 

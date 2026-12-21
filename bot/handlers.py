@@ -772,7 +772,8 @@ async def process_series_batch(client: Client, user_id: int, items: list, status
     # Harmonize anomalous part / S0 files into dominant season filling in missing episode slots
     harmonize_batch_missing_episodes(items)
 
-    # Snap incoming series batch to existing library folder if one already exists
+    # Snap incoming series batch to existing library folder (or resolve Romaji/Korean title via TMDB)
+    resolved_tmdb_titles: dict[str, str] = {}
     for item in items:
         p = item["parsed"]
         if p.get("is_series"):
@@ -783,6 +784,18 @@ async def process_series_batch(client: Client, user_id: int, items: list, status
                 if existing_match.get("tmdb_id") and not p.get("tmdb_id"):
                     p["tmdb_id"] = existing_match["tmdb_id"]
                 p["golden_name"] = build_golden_filename(p, item.get("file_name") or "")
+            elif p.get("category") in ("anime", "kdrama") and p.get("title"):
+                raw_t = p["title"]
+                if raw_t not in resolved_tmdb_titles:
+                    try:
+                        from server.tmdb_auditor import resolve_english_title_via_tmdb
+                        eng_t = await resolve_english_title_via_tmdb(raw_t, p.get("category") or "")
+                        resolved_tmdb_titles[raw_t] = eng_t or raw_t
+                    except Exception:
+                        resolved_tmdb_titles[raw_t] = raw_t
+                if resolved_tmdb_titles[raw_t] != raw_t:
+                    p["title"] = resolved_tmdb_titles[raw_t]
+                    p["golden_name"] = build_golden_filename(p, item.get("file_name") or "")
 
     groups: dict[tuple, list] = {}
     for item in items:

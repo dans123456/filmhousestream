@@ -1172,3 +1172,26 @@ def recheck_single_series_audit(series_title: str) -> Dict[str, Any]:
     audit_data["incomplete_count"] = len(inc_list)
     save_cached_audit(audit_data)
     return {"updated": True, "removed": False, "remaining_incomplete": len(inc_list)}
+
+
+async def resolve_english_title_via_tmdb(title: str, category: str = "") -> Optional[str]:
+    """
+    Resolves a Japanese/Romaji or Korean title to its English TMDB title
+    and caches the alias in data/custom_merges.json for instant future lookups.
+    """
+    api_key = getattr(config, "TMDB_API_KEY", "")
+    if not api_key or not title:
+        return None
+    try:
+        from server.parser import save_custom_merge
+        async with aiohttp.ClientSession() as session:
+            tv_res = await search_tmdb_tv(session, title)
+            if tv_res and tv_res.get("name"):
+                eng_name = str(tv_res["name"]).strip()
+                if eng_name and eng_name.lower() != title.strip().lower():
+                    save_custom_merge([title], eng_name, is_series=True, category=category or None)
+                    logger.info(f"[TMDB Alias] Resolved '{title}' -> '{eng_name}' (cached in custom_merges.json)")
+                    return eng_name
+    except Exception as e:
+        logger.debug(f"TMDB English title resolution notice for '{title}': {e}")
+    return None
