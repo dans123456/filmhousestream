@@ -480,7 +480,7 @@ async def flush_batch(client: Client, user_id: int):
                 for idx_ep, (it, ep_num) in enumerate(zip(items, item_ep_nums), 1):
                     it["parsed"]["is_series"] = True
                     it["parsed"]["season"] = it["parsed"].get("season") or 1
-                    it["parsed"]["episode"] = ep_num if ep_num is not None else idx_ep
+                    it["parsed"]["episode"] = ep_num if (len(distinct_ep_nums) > 1 and ep_num is not None) else idx_ep
                 all_movies = False
             elif same_title and not has_year and getattr(config, "TMDB_API_KEY", ""):
                 # Smart TMDB TV / existing-folder check for smaller batches (2-4 files) without a release year
@@ -513,7 +513,7 @@ async def flush_batch(client: Client, user_id: int):
                         if tmdb_cat:
                             it["parsed"]["category"] = tmdb_cat
                         it["parsed"]["season"] = it["parsed"].get("season") or 1
-                        it["parsed"]["episode"] = ep_num if ep_num is not None else idx_ep
+                        it["parsed"]["episode"] = ep_num if (len(distinct_ep_nums) > 1 and ep_num is not None) else idx_ep
                     all_movies = False
 
         # Split mixed batches cleanly so movies never get sent through series formatting
