@@ -24,6 +24,7 @@ from bot.storage import (
 import config
 
 logger = logging.getLogger("filmhouse.bot")
+_active_batch_progress: dict[int, dict] = {}
 
 async def safe_copy_message(raw_msg: Message, target_channel_id, status_msg: Message = None, ep_info: str = "", max_retries: int = 5) -> Message:
     """Copies a message to the target channel with automatic FloodWait retry protection."""
@@ -471,13 +472,25 @@ async def flush_batch(client: Client, user_id: int):
         movie_items = [it for it in items if not it["parsed"].get("is_series")]
         series_items = [it for it in items if it["parsed"].get("is_series")]
 
-        if movie_items and series_items:
-            await process_movies_batch(client, user_id, movie_items, status_msg)
-            await process_series_batch(client, user_id, series_items, None)
-        elif movie_items:
-            await process_movies_batch(client, user_id, movie_items, status_msg)
-        else:
-            await process_series_batch(client, user_id, series_items, status_msg)
+        _active_batch_progress[user_id] = {"total": len(items), "done": 0}
+        try:
+            if movie_items and series_items:
+                await process_movies_batch(client, user_id, movie_items, status_msg)
+                await process_series_batch(client, user_id, series_items, None)
+            elif movie_items:
+                await process_movies_batch(client, user_id, movie_items, status_msg)
+            else:
+                await process_series_batch(client, user_id, series_items, status_msg)
+
+            await client.send_message(
+                user_id,
+                f"✅ **Batch Complete: {len(items)} / {len(items)} files processed!**\n"
+                f"• Movies: `{len(movie_items)}` | Series: `{len(series_items)}`\n"
+                f"• Total in Library: `{len(get_tracked_files())}` files",
+                disable_web_page_preview=True,
+            )
+        finally:
+            _active_batch_progress.pop(user_id, None)
 
 
 async def process_movies_batch(client: Client, user_id: int, items: list, status_msg: Message):
@@ -1251,7 +1264,11 @@ def register_handlers(app: Client):
             await query.answer("⛔ Access Denied: Admin authorization required.", show_alert=True)
             return
         tracked = get_tracked_files()
-        await query.answer(f"⚡ Streaming Engine Online! {len(tracked)} files indexed.", show_alert=True)
+        prog = _active_batch_progress.get(query.from_user.id)
+        if prog:
+            await query.answer(f"⏳ Active Batch: {prog['done']}/{prog['total']} | Library: {len(tracked)} files", show_alert=True)
+        else:
+            await query.answer(f"✅ Idle (0 pending) | Library: {len(tracked)} files indexed.", show_alert=True)
 
     @app.on_callback_query(filters.regex("menu_main"))
     async def menu_main_callback(client: Client, query: CallbackQuery):
