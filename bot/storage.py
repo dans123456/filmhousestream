@@ -314,13 +314,15 @@ def deduplicate_entire_library() -> tuple:
         return len(removed_mids), removed_mids
 
 
-def find_existing_series_match(parsed: dict) -> Optional[Dict[str, Any]]:
+def find_existing_series_match(parsed: dict, allow_movie_promote: bool = False) -> Optional[Dict[str, Any]]:
     """
     Checks if a series with the same canonical key already exists in tracked_media.json.
     Returns {'title': existing_title, 'category': existing_cat, 'tmdb_id': existing_tmdb_id}
     so new uploads from different sources snap cleanly into the existing folder.
     """
-    if not parsed or not parsed.get("is_series") or not parsed.get("title"):
+    if not parsed or not parsed.get("title"):
+        return None
+    if not allow_movie_promote and not parsed.get("is_series"):
         return None
     from server.tmdb_auditor import get_auditor_canonical_key
     target_key = get_auditor_canonical_key(parsed["title"])

@@ -304,24 +304,39 @@ async def flush_batch(client: Client, user_id: int):
             # Auto-detect TV Series via TMDB ONLY if file has no release year and no movie-rip tags,
             # and ONLY when TMDB TV title strictly matches the parsed title (prevents e.g. "Elf 2003" -> "Otaku Elf")
             has_movie_tags = bool(re.search(r"\b(bluray|blu-ray|bdrip|brrip|webrip|web-dl|webdl|hdrip|dvdrip|remastered|imax|unrated|extended)\b", file_name, re.IGNORECASE))
-            if not parsed.get("is_series") and not parsed.get("year") and not has_movie_tags and getattr(config, "TMDB_API_KEY", ""):
-                try:
-                    from server.tmdb_auditor import search_tmdb_tv
-                    import aiohttp
-                    async with aiohttp.ClientSession() as s:
-                        parsed_title = (parsed.get("title") or file_name).strip()
-                        tv_match = await search_tmdb_tv(s, parsed_title)
-                        if tv_match and (tv_match.get("vote_count", 0) >= 3 or tv_match.get("popularity", 0) >= 1.0):
-                            norm_in = re.sub(r"[^a-z0-9]", "", parsed_title.lower())
-                            norm_tv = re.sub(r"[^a-z0-9]", "", (tv_match.get("name") or "").lower())
-                            if norm_in and norm_in == norm_tv:
-                                parsed["is_series"] = True
-                                parsed["title"] = tv_match.get("name") or parsed["title"]
-                                parsed["season"] = parsed.get("season") or 1
-                                parsed["episode"] = parsed.get("episode") or 1
-                                logger.info(f"Auto-promoted '{file_name}' to TV Series via TMDB ('{parsed['title']}')")
-                except Exception as tmdb_err:
-                    logger.debug(f"TMDB single-file check notice: {tmdb_err}")
+            if not parsed.get("is_series") and not parsed.get("year") and not has_movie_tags:
+                existing_series = find_existing_series_match(parsed, allow_movie_promote=True)
+                if existing_series:
+                    parsed["is_series"] = True
+                    parsed["title"] = existing_series["title"]
+                    parsed["category"] = existing_series["category"]
+                    parsed["season"] = parsed.get("season") or 1
+                    parsed["episode"] = parsed.get("episode") or 1
+                    logger.info(f"Auto-promoted single file '{file_name}' to existing Series '{parsed['title']}'")
+                elif getattr(config, "TMDB_API_KEY", ""):
+                    try:
+                        from server.tmdb_auditor import search_tmdb_tv
+                        import aiohttp
+                        async with aiohttp.ClientSession() as s:
+                            parsed_title = (parsed.get("title") or file_name).strip()
+                            tv_match = await search_tmdb_tv(s, parsed_title)
+                            if tv_match and (tv_match.get("vote_count", 0) >= 3 or tv_match.get("popularity", 0) >= 1.0):
+                                norm_in = re.sub(r"[^a-z0-9]", "", parsed_title.lower())
+                                norm_tv = re.sub(r"[^a-z0-9]", "", (tv_match.get("name") or "").lower())
+                                if norm_in and norm_in == norm_tv:
+                                    parsed["is_series"] = True
+                                    parsed["title"] = tv_match.get("name") or parsed["title"]
+                                    parsed["season"] = parsed.get("season") or 1
+                                    parsed["episode"] = parsed.get("episode") or 1
+                                    genres = tv_match.get("genre_ids") or []
+                                    origins = tv_match.get("origin_country") or []
+                                    if 16 in genres and "JP" in origins:
+                                        parsed["category"] = "anime"
+                                    elif "KR" in origins and parsed.get("category") in (None, "movies", "series"):
+                                        parsed["category"] = "kdrama"
+                                    logger.info(f"Auto-promoted '{file_name}' to TV Series via TMDB ('{parsed['title']}')")
+                    except Exception as tmdb_err:
+                        logger.debug(f"TMDB single-file check notice: {tmdb_err}")
 
             # Snap incoming series episode to existing library folder if one already exists
             matched_existing_folder = None
@@ -467,6 +482,39 @@ async def flush_batch(client: Client, user_id: int):
                     it["parsed"]["season"] = it["parsed"].get("season") or 1
                     it["parsed"]["episode"] = ep_num if ep_num is not None else idx_ep
                 all_movies = False
+            elif same_title and not has_year and getattr(config, "TMDB_API_KEY", ""):
+                # Smart TMDB TV / existing-folder check for smaller batches (2-4 files) without a release year
+                existing_s = find_existing_series_match(items[0]["parsed"], allow_movie_promote=True)
+                tmdb_cat = None
+                tmdb_title = None
+                if existing_s:
+                    tmdb_title = existing_s["title"]
+                    tmdb_cat = existing_s["category"]
+                else:
+                    try:
+                        from server.tmdb_auditor import search_tmdb_tv
+                        import aiohttp
+                        async with aiohttp.ClientSession() as s:
+                            tv_m = await search_tmdb_tv(s, items[0]["parsed"].get("title") or "")
+                            if tv_m and (tv_m.get("vote_count", 0) >= 3 or tv_m.get("popularity", 0) >= 1.0):
+                                tmdb_title = tv_m.get("name")
+                                genres = tv_m.get("genre_ids") or []
+                                origins = tv_m.get("origin_country") or []
+                                if 16 in genres and "JP" in origins:
+                                    tmdb_cat = "anime"
+                                elif "KR" in origins:
+                                    tmdb_cat = "kdrama"
+                    except Exception:
+                        pass
+                if tmdb_title:
+                    for idx_ep, (it, ep_num) in enumerate(zip(items, item_ep_nums), 1):
+                        it["parsed"]["is_series"] = True
+                        it["parsed"]["title"] = tmdb_title
+                        if tmdb_cat:
+                            it["parsed"]["category"] = tmdb_cat
+                        it["parsed"]["season"] = it["parsed"].get("season") or 1
+                        it["parsed"]["episode"] = ep_num if ep_num is not None else idx_ep
+                    all_movies = False
 
         # Split mixed batches cleanly so movies never get sent through series formatting
         movie_items = [it for it in items if not it["parsed"].get("is_series")]
