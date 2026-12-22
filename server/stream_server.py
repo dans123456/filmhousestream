@@ -1241,10 +1241,11 @@ async def handle_api_media(request: web.Request) -> web.Response:
             }
         )
 
-    # 3. Check fast in-memory cache
+    # 3. Check fast in-memory cache (bypass if ?refresh=1)
     global _api_media_cache, _api_media_cache_time, _api_media_cache_json, _api_media_cache_gzip
     now = time.time()
-    if _api_media_cache is None or (now - _api_media_cache_time) >= _api_media_cache_ttl:
+    force_refresh = request.query.get("refresh") == "1"
+    if force_refresh or _api_media_cache is None or (now - _api_media_cache_time) >= _api_media_cache_ttl:
         try:
             payload = build_api_media_payload()
             update_media_cache_buffers(payload)

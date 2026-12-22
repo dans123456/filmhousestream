@@ -1886,6 +1886,10 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
         const params = new URLSearchParams();
         if (tgInit) params.append('tgWebAppData', tgInit);
         if (storedKey) params.append('admin_key', storedKey);
+        if (isManualRefresh) {
+          params.append('refresh', '1');
+          params.append('_t', String(Date.now()));
+        }
         const qs = params.toString();
         if (qs) apiUrl += '?' + qs;
 
@@ -2567,6 +2571,10 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
         const params = new URLSearchParams();
         if (tgInit) params.append('tgWebAppData', tgInit);
         if (storedKey) params.append('admin_key', storedKey);
+        if (isManualRefresh) {
+          params.append('refresh', '1');
+          params.append('_t', String(Date.now()));
+        }
         const qs = params.toString();
         const url = '/api/audit/toggle-complete' + (qs ? '?' + qs : '');
 
@@ -2609,6 +2617,10 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
         const params = new URLSearchParams();
         if (tgInit) params.append('tgWebAppData', tgInit);
         if (storedKey) params.append('admin_key', storedKey);
+        if (isManualRefresh) {
+          params.append('refresh', '1');
+          params.append('_t', String(Date.now()));
+        }
         const qs = params.toString();
         const url = '/api/audit/toggle-complete' + (qs ? '?' + qs : '');
 
@@ -2711,6 +2723,10 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
         const params = new URLSearchParams();
         if (tgInit) params.append('tgWebAppData', tgInit);
         if (storedKey) params.append('admin_key', storedKey);
+        if (isManualRefresh) {
+          params.append('refresh', '1');
+          params.append('_t', String(Date.now()));
+        }
         const qs = params.toString();
         const url = '/api/audit' + (qs ? '?' + qs : '');
 
@@ -2760,6 +2776,10 @@ LIBRARY_HTML = r"""<!DOCTYPE html>
         const params = new URLSearchParams();
         if (tgInit) params.append('tgWebAppData', tgInit);
         if (storedKey) params.append('admin_key', storedKey);
+        if (isManualRefresh) {
+          params.append('refresh', '1');
+          params.append('_t', String(Date.now()));
+        }
         const qs = params.toString();
         const url = '/api/audit/sync' + (qs ? '?' + qs : '');
 
