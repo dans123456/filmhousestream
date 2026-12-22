@@ -465,7 +465,10 @@ def parse_filename(raw_filename: str) -> Dict[str, Any]:
                 lead_has_prefix = bool(re.match(r"^(?:ep|episode|e)[\s\.\-_]*\d", name, re.IGNORECASE))
                 lead_has_dash = bool(re.match(r"^\s*\d{1,4}\s*-\s+[a-zA-Z]", name))
                 lead_has_anime_sig = bool(
-                    re.search(r"\b(dual|sub|esub|1080p|720p)\b", name, re.IGNORECASE)
+                    (
+                        re.search(r"\b(dual|sub|esub|1080p|720p)\b", name, re.IGNORECASE)
+                        or (len(lead_raw_num) == 2 and 10 <= int(lead_raw_num) <= 99)
+                    )
                     and not YEAR_PATTERN.search(name)
                     and not has_movie_release_sig
                 )
@@ -487,7 +490,8 @@ def parse_filename(raw_filename: str) -> Dict[str, Any]:
                     season = 1
                     episode = int(lead_raw_num)
                     # Extract trailing season number if present (e.g. "13 Sweet Home 2.FilmHouse" -> Sweet Home, Season 2)
-                    cleaned_lead_pot = re.sub(r"\b(?:filmhouse|filmhous|filmho|filmh|fil|fi)\b", "", lead_pot_title, flags=re.IGNORECASE).strip(" .-_")
+                    cleaned_lead_pot = re.sub(r"\[.*?\]", "", lead_pot_title)
+                    cleaned_lead_pot = re.sub(r"\b(?:filmhouse|filmhous|filmho|filmh|fil|fi)\b", "", cleaned_lead_pot, flags=re.IGNORECASE).strip(" .-_")
                     trail_s = re.match(r"^(.+?)\s+([2-9])$", cleaned_lead_pot)
                     if trail_s:
                         working_name = trail_s.group(1).strip()
@@ -1237,6 +1241,7 @@ def detect_category(raw_filename: str, clean_title: str, is_series: bool) -> str
         r"\b(goblin slayer|god eater|ossan newbie adventurer|undefeated bahamut|sakamoto days|bucchigiri)\b",
         r"\b(let this grieving soul retire|knights of the apocalypse|irregular at magic|classroom for heroes)\b",
         r"\b(gods' games we play|gods game|fog hill of five|marvel disk wars|future avengers|hoshizora e kakaru hashi|bridge to the starry skies)\b",
+        r"\b(certain magical index|certain scientific railgun|ninja and an assassin|herbivorous dragon)\b",
     ]
     for pat in anime_patterns:
         if re.search(pat, text):

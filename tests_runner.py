@@ -110,6 +110,10 @@ def test_parser():
     assert c9["is_series"] == True and c9["season"] == 1 and c9["episode"] == 1 and c9["title"] == "12 12 12", f"Got {c9}"
     c10 = parse_filename("Hoshizora.E.Kakaru.Hashi.01.bd.12.S80E720.mp4")
     assert c10["is_series"] == True and c10["season"] == 1 and c10["episode"] == 1 and c10["title"] == "A Bridge to the Starry Skies" and c10["category"] == "anime", f"Got {c10}"
+    c11 = parse_filename("10. Certain Magical Index [T4TSA.cc].mkv")
+    assert c11["is_series"] == True and c11["season"] == 1 and c11["episode"] == 10 and c11["title"] == "Certain Magical Index" and c11["category"] == "anime", f"Got {c11}"
+    c12 = parse_filename("01. Certain Magical Index 2 [T4TSA.cc].mkv")
+    assert c12["is_series"] == True and c12["season"] == 2 and c12["episode"] == 1 and c12["title"] == "Certain Magical Index" and c12["category"] == "anime", f"Got {c12}"
 
     print("  ✅ Parser tests passed!")
 

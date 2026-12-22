@@ -459,9 +459,9 @@ async def flush_batch(client: Client, user_id: int):
                 all_movies = True
             elif same_title and has_year and len(distinct_ep_nums) <= 1:
                 all_movies = True
-            elif same_title and len(distinct_ep_nums) >= 2 and len(distinct_ep_nums) >= len(items) - 1:
-                # Genuine TV / Anime series with distinct episode sequence (even across mixed 720p/1080p qualities!)
-                logger.info(f"Auto-Promoting multi-file batch ({len(items)} files) to Series Batch (Distinct episodic numbers detected: {sorted(distinct_ep_nums)})")
+            elif same_title and ((len(distinct_ep_nums) >= 2 and len(distinct_ep_nums) >= len(items) - 1) or (len(items) >= 5 and not has_year)):
+                # Genuine TV / Anime series with distinct episode sequence OR >=5 same-title files without a release year!
+                logger.info(f"Auto-Promoting multi-file batch ({len(items)} files) to Series Batch (Distinct episodic numbers: {sorted(distinct_ep_nums)})")
                 for idx_ep, (it, ep_num) in enumerate(zip(items, item_ep_nums), 1):
                     it["parsed"]["is_series"] = True
                     it["parsed"]["season"] = it["parsed"].get("season") or 1
